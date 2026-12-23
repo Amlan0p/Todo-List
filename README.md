@@ -72,7 +72,7 @@ Authenticated routes need the header `Authorization: Bearer <token>`.
 | `PORT` | no | Render sets it; default 5000 locally |
 | `FRONTEND_URL` | in production | Exact frontend origin for CORS, no trailing slash |
 | `NODE_ENV` | recommended | `production` on Render (disables the localhost CORS allowance) |
-| `DATABASE_SSL` | no | `true`/`false` to force SSL. Unset = automatic (SSL for remote hosts, off for localhost and Render's Internal URL) |
+| `DATABASE_SSL` | no | `true`/`false` to force SSL. Unset = automatic (SSL for remote hosts such as `*.neon.tech`, off for localhost) |
 
 Generate a JWT secret:
 ```
@@ -133,7 +133,7 @@ The frontend and API are hosted by the same web service. In production `API_BASE
 - **"Could not reach the server"**: the backend is asleep/starting or the service failed to start (free plans may take ~1 minute to wake). Check `/health`.
 - **CORS error in the browser console**: `FRONTEND_URL` must exactly match the frontend origin (https, no trailing slash, no path). Redeploy the backend after changing it.
 - **Backend exits at startup**: check Render logs. `JWT_SECRET is not set` / `DATABASE_URL is not set` / `Database setup failed` tell you which variable is missing or wrong.
-- **SSL errors connecting to the database**: use the Internal URL, or set `DATABASE_SSL=true` when using the External URL.
+- **SSL errors connecting to the database**: leave `DATABASE_SSL` unset for auto-TLS (works with Neon `*.neon.tech` pooled and direct URLs), or set `DATABASE_SSL=true`.
 - **`/health` returns 503**: the backend can't reach the database; check `DATABASE_URL` and that the database is *Available*.
 - **Logged out unexpectedly after the migration**: old MongoDB tokens are rejected by design; log in again.
 
