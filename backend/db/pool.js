@@ -8,10 +8,11 @@ function getConnectionString() {
   if (!url) {
     throw new Error("DATABASE_URL is not set. See .env.example.");
   }
-  // Remove "sslmode" from the URL so the SSL decision below is the single source of truth.
+  // Remove "sslmode" and "channel_binding" from the URL so the SSL decision below is the single source of truth.
   try {
     const parsed = new URL(url);
     parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("channel_binding");
     return parsed.toString();
   } catch {
     return url;
