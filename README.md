@@ -1,143 +1,163 @@
-# To-Do List App (Node.js + Express + PostgreSQL)
+<div align="center">
 
-A task manager where users sign up, log in, and manage their own to-do cards.
+# To-Do List
+
+**A Full-Stack "Card Catalog" Task Manager Built with Express 5, PostgreSQL & Vanilla JS**
+
+Register, log in, and organize personal task cards stamped `Pending`, `Completed`, or `Expired` — with strict server-side per-user isolation and zero frontend build steps.
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-todos--app--2gcd.onrender.com-2F5233?style=for-the-badge&logo=render&logoColor=white)](https://todos-app-2gcd.onrender.com)
+[![JavaScript](https://img.shields.io/badge/Vanilla_JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![Node.js](https://img.shields.io/badge/Node.js_18+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Express 5](https://img.shields.io/badge/Express_5-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+
+[Live App](https://todos-app-2gcd.onrender.com) · [Screenshots](#-product-screenshots) · [Features](#-key-features) · [API](#-api-reference) · [Local Setup](#-local-setup)
+
+<br />
+
+<img src="docs/screenshots/dashboard.png" alt="To-Do List Card Catalog Dashboard" width="100%" />
+
+</div>
 
 ---
 
-<p align="center">
-  <a href="https://todos-app-2gcd.onrender.com">
-    <img src="https://img.shields.io/badge/LIVE_DEMO-Visit_TODOS-38bdf8?style=for-the-badge&logo=render&logoColor=white" alt="Live Demo">
-  </a>
-</p>
+## Overview
+
+Instead of yet another generic white dashboard, **To-Do List** reimagines personal task tracking as a tactile **library card catalog** — forest-green desk felt, ruled cream index cards, punched corners, and status stamps (`Pending`, `Completed`, `Expired`). Under the hood sits a clean, production-ready **Express 5 + PostgreSQL** REST API with JWT authentication, per-user row scoping, advisory-locked schema migrations, and an automated smoke-test suite.
+
+> [!NOTE]
+> The hosted demo runs on a free-tier Render instance — initial load may take **30–60 seconds** while the server wakes up. The dashboard screenshot above renders the real `frontend/dashboard.html` UI with sample tasks.
 
 ---
 
+## Key Features
 
-## Features
-- Register and log in (passwords hashed with bcrypt, sessions via JWT)
-- Create, view, edit, delete tasks, and change status (Pending / Completed / Expired)
-- Filter tasks by status
-- Every user only ever sees and changes their own tasks (enforced on the server)
+- **Card Catalog Desk UI** — Zero-framework HTML/CSS/JS frontend styled with `Zilla Slab` and `Courier Prime`, ruled index cards, status filter chips (`All`, `Pending`, `Completed`, `Expired`), inline status dropdowns, Edit Modal, delete confirmation dialogs, and HTML escaping before DOM injection.
+- **Secure Authentication** — Signup & login powered by `bcryptjs` (cost `10`), case-insensitive unique email index (`users_email_lower_key`), password bounds (6 chars min, ≤ 72 UTF-8 bytes), timing-safe dummy hash comparison on missing emails, signed JWTs (default expiry `7d`), and automatic logout/redirect on HTTP `401`.
+- **Strict Per-User Isolation** — Every CRUD query scopes strictly by `req.user.id` from the verified JWT (never trusting client-supplied IDs). Non-numeric task IDs cleanly return `404`.
+- **Resilient PostgreSQL Operations** — Auto-runs idempotent `db/schema.sql` on boot inside a transaction guarded by `pg_advisory_xact_lock(727274)` with up to 5 retries; auto-detects TLS for remote hosts like Neon; shuts down gracefully on `SIGTERM`/`SIGINT`.
+- **Same-Origin Production Hosting** — Express serves `../frontend` directly so frontend and API share one origin in production, configured via `render.yaml`.
+- **End-to-End Smoke Tests** — `npm run smoke-test` validates health checks, signup validation & duplicates, login, JWT protection, cross-user isolation, full CRUD, and CORS rules.
 
-## Technology stack
-- Frontend: plain HTML, CSS, JavaScript (no build step)
-- Backend: Node.js, Express 5
-- Database: PostgreSQL via the `pg` package
-- Auth: JWT (`jsonwebtoken`) + `bcryptjs`
+---
 
-## Project structure
+## Product Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/login.png" alt="To-Do List Login Card" />
+      <p align="center"><strong>Login Page</strong> — Pull your file from the drawer</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/signup.png" alt="To-Do List Signup Card" />
+      <p align="center"><strong>Sign Up Page</strong> — Inline validation & instant JWT sign-in</p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>index · login · signup · dashboard"] -->|"Same-origin /user & /todo<br/>Bearer JWT"| Express["Express 5 Server<br/>backend/index.js"]
+    Express --> Auth["JWT Middleware<br/>middleware/auth.js"]
+    Auth --> DB[("PostgreSQL (Neon)<br/>users & todos tables")]
 ```
-.
-├── .gitignore
-├── render.yaml              # Render Blueprint: web service + PostgreSQL
-├── README.md
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | Vanilla HTML5, CSS3, ES JavaScript (no framework, no build step), `Zilla Slab` & `Courier Prime` |
+| **Backend** | Node.js `>=18` (ESM), Express `^5.2.1`, `bcryptjs` `^3.0.3`, `jsonwebtoken` `^9.0.3`, `cors`, `dotenv` |
+| **Database** | PostgreSQL (`pg` `^8.13.1`), auto-TLS pooling, advisory-locked SQL migrations |
+| **Testing & Deploy** | Custom E2E smoke test (`backend/scripts/smoke-test.js`), Render Web Service (`render.yaml`) |
+
+---
+
+## API Reference
+
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/health` | No | DB liveness check (`SELECT 1`) |
+| `POST` | `/user/signup` | No | Register user (`201`, `400`, `409`) |
+| `POST` | `/user/login` | No | Authenticate & return `{ token, user }` |
+| `POST` | `/todo/create` | JWT | Create task (`title` 1–200 chars, `description` ≤ 2000, `status`) |
+| `GET` | `/todo/get` | JWT | List authenticated user's tasks (`created_at DESC`) |
+| `PUT` | `/todo/update/:id` | JWT | Partial update via `COALESCE` (`Pending` / `Completed` / `Expired`) |
+| `DELETE` | `/todo/delete/:id` | JWT | Delete task owned by authenticated user |
+
+---
+
+## Local Setup
+
+```bash
+git clone https://github.com/Amlan0p/Todo-List.git
+cd Todo-List/backend
+
+createdb todos
+cp .env.example .env
+# Set DATABASE_URL and JWT_SECRET in .env
+
+npm install
+npm start          # Auto-runs schema.sql migration & serves app at http://localhost:5000
+```
+
+Run end-to-end API smoke tests against a running server:
+
+```bash
+npm run smoke-test
+```
+
+### Environment Variables
+
+| Variable | Required | Default | Description |
+| :--- | :---: | :---: | :--- |
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string (Neon or local) |
+| `JWT_SECRET` | Yes | — | Secret key for signing JWTs (server exits if missing) |
+| `JWT_EXPIRES_IN` | No | `7d` | Token expiration duration |
+| `PORT` | No | `5000` | HTTP server port |
+| `FRONTEND_URL` | Prod | — | Comma-separated CORS allowlist (no trailing slash) |
+| `DATABASE_SSL` | No | auto | Force `true` or `false` (auto-enabled for remote hosts) |
+| `DB_POOL_MAX` | No | `10` | Maximum PostgreSQL pool connections |
+
+---
+
+## Project Structure
+
+```text
+Todo-List/
+├── render.yaml                  # Render web service Blueprint (external Postgres via DATABASE_URL)
 ├── backend/
-│   ├── index.js              # Express server and all API routes
-│   ├── package.json
-│   ├── .env.example          # Placeholder environment variables
+│   ├── .env.example
+│   ├── index.js                 # Express 5 API + static frontend server
 │   ├── db/
-│   │   ├── schema.sql        # Tables, constraints, indexes (safe to re-run)
-│   │   ├── migrate.js        # Applies schema.sql (runs automatically on start)
-│   │   └── pool.js           # PostgreSQL connection pool (reads DATABASE_URL)
-│   ├── middleware/auth.js    # Verifies the JWT
-│   └── scripts/smoke-test.js # End-to-end API test (needs a real database)
+│   │   ├── pool.js              # pg.Pool with auto-SSL detection
+│   │   ├── schema.sql           # users & todos DDL with constraints & indexes
+│   │   └── migrate.js           # Transactional advisory-locked schema runner
+│   ├── middleware/auth.js       # Bearer JWT verifier & numeric ID guard
+│   └── scripts/smoke-test.js    # End-to-end API test suite
 └── frontend/
-    ├── index.html, login.html, signup.html, dashboard.html
-    ├── css/style.css
-    └── js/
-        ├── config.js         # Same-origin API in production; localhost for development
-        ├── auth.js
-        └── todo.js
+    ├── index.html               # Token-based redirect to login or dashboard
+    ├── login.html, signup.html  # Auth pages
+    ├── dashboard.html           # Create panel, status filter chips, card grid, edit modal
+    ├── css/style.css            # Card Catalog theme
+    └── js/{config,auth,todo}.js # API config, auth forms & dashboard logic
 ```
 
-## API
-| Method | Route | Auth | Purpose |
-|---|---|---|---|
-| POST | `/user/signup` | no | Register |
-| POST | `/user/login` | no | Log in, returns `token` |
-| POST | `/todo/create` | yes | Create a task |
-| GET | `/todo/get` | yes | List your tasks |
-| PUT | `/todo/update/:id` | yes | Edit a task / change status |
-| DELETE | `/todo/delete/:id` | yes | Delete a task |
-| GET | `/health` | no | Health check (checks the database) |
+---
 
-Authenticated routes need the header `Authorization: Bearer <token>`.
+## Author
 
-## Environment variables (backend)
-| Variable | Required | Notes |
-|---|---|---|
-| `DATABASE_URL` | yes | PostgreSQL connection string |
-| `JWT_SECRET` | yes | Long random string. The server refuses to start without it |
-| `JWT_EXPIRES_IN` | no | Token lifetime, e.g. `7d` (default `7d`, same as before) |
-| `PORT` | no | Render sets it; default 5000 locally |
-| `FRONTEND_URL` | in production | Exact frontend origin for CORS, no trailing slash |
-| `NODE_ENV` | recommended | `production` on Render (disables the localhost CORS allowance) |
-| `DATABASE_SSL` | no | `true`/`false` to force SSL. Unset = automatic (SSL for remote hosts such as `*.neon.tech`, off for localhost) |
+Built by **Amlan Kar** — B.Tech CSE Student, Narula Institute of Technology
 
-Generate a JWT secret:
-```
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-```
-(On a phone without Node: use your password manager's generator for a random 64-character string.)
-
-## Local setup
-1. Install Node.js 18+ and PostgreSQL.
-2. Create a database: `createdb todos`
-3. ```
-   cd backend
-   cp .env.example .env      # then edit .env: DATABASE_URL and JWT_SECRET
-   npm install
-   npm start
-   ```
-   The tables are created automatically on startup (or run `npm run migrate`).
-4. Open `frontend/index.html` with a local web server, e.g. `cd frontend && npx serve` (or VS Code Live Server).
-   On `localhost` the frontend automatically talks to `http://localhost:5000`.
-
-## Database
-`backend/db/schema.sql` creates:
-- `users` — id, name, email, password_hash, timestamps. A unique index on `lower(email)` prevents duplicate accounts.
-- `todos` — id, `user_id` (foreign key to users, `ON DELETE CASCADE`), title, description, status (CHECK: Pending/Completed/Expired), timestamps. Index on `(user_id, created_at DESC)`.
-
-The migration only uses `CREATE ... IF NOT EXISTS`, so restarting never duplicates tables or deletes data. It runs in a transaction with an advisory lock.
-Deleting a user also deletes their tasks (cascade).
-
-Note: existing MongoDB data is **not** migrated automatically. Users must register again.
-
-## Deploy on Render (Blueprint)
-
-This project includes `render.yaml`. The backend serves both the frontend pages and API from the same Render Web Service, so there is no separate frontend URL or hardcoded backend URL to replace. API requests use the same origin in production.
-
-1. Push the project root (the folder containing `render.yaml`) to GitHub.
-2. Open the Render Dashboard and choose **New + → Blueprint**. Connect the GitHub repository containing `render.yaml`.
-3. Review the Blueprint resources. It defines one Node.js Web Service and one PostgreSQL database. Check Render's current database plan availability, limits, and pricing before applying.
-4. Apply the Blueprint. Render supplies `DATABASE_URL` from the PostgreSQL resource and generates `JWT_SECRET` automatically.
-5. Wait for the web service deployment to finish. Open the service URL. The website should load directly.
-6. Open `<your-render-service-url>/health`; a healthy deployment should return `{"status":"ok","database":"up"}`.
-7. Test signup, login, and task creation/editing/deletion.
-
-If you prefer to create services manually, create a PostgreSQL database and a Web Service with root directory `backend`, build command `npm install`, and start command `npm start`; set `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, and `NODE_ENV=production`. The same service must be able to serve the `frontend` directory located beside `backend`.
-
-### Why there is no production API URL placeholder
-
-The frontend and API are hosted by the same web service. In production `API_BASE_URL` is an empty string, so requests such as `/user/login` and `/todo/get` go to the current website's origin. Locally, the frontend uses `http://localhost:5000`. No manual URL edit is required after deployment.
-
-## Testing the deployment
-1. Open the frontend URL → Sign up → you should be redirected to login.
-2. Log in → dashboard appears.
-3. Add a task, change its status, edit it, delete it.
-4. Refresh the page and log in again: your tasks are still there (stored in PostgreSQL).
-5. Optional automated check (needs a running backend + database):
-   `cd backend && API_URL=https://YOUR-BACKEND.onrender.com FRONTEND_URL=https://YOUR-FRONTEND.onrender.com npm run smoke-test`
-
-## Troubleshooting
-- **"Could not reach the server"**: the backend is asleep/starting or the service failed to start (free plans may take ~1 minute to wake). Check `/health`.
-- **CORS error in the browser console**: `FRONTEND_URL` must exactly match the frontend origin (https, no trailing slash, no path). Redeploy the backend after changing it.
-- **Backend exits at startup**: check Render logs. `JWT_SECRET is not set` / `DATABASE_URL is not set` / `Database setup failed` tell you which variable is missing or wrong.
-- **SSL errors connecting to the database**: leave `DATABASE_SSL` unset for auto-TLS (works with Neon `*.neon.tech` pooled and direct URLs), or set `DATABASE_SSL=true`.
-- **`/health` returns 503**: the backend can't reach the database; check `DATABASE_URL` and that the database is *Available*.
-- **Logged out unexpectedly after the migration**: old MongoDB tokens are rejected by design; log in again.
-
-## Security notes
-- All SQL uses parameterized queries.
-- The user id is taken only from the verified JWT.
-- No rate limiting is included; consider adding it before heavy public use.
+[![Portfolio](https://img.shields.io/badge/Portfolio-amlan0p.github.io-6D28D9?style=flat-square&logo=googlechrome&logoColor=white)](https://amlan0p.github.io/Portfolio/)
+[![GitHub](https://img.shields.io/badge/GitHub-Amlan0p-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/Amlan0p)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Amlan_Kar-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/amlan-kar-961b7b43b)
+[![Email](https://img.shields.io/badge/Email-amlankar00%40gmail.com-EA4335?style=flat-square&logo=gmail&logoColor=white)](mailto:amlankar00@gmail.com)
