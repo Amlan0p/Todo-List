@@ -44,18 +44,15 @@ Instead of yet another generic white dashboard, **To-Do List** reimagines person
 
 ## Product Screenshots
 
-<table>
-  <tr>
-    <td width="50%">
-      <img src="docs/screenshots/login.png" alt="To-Do List Login Card" />
-      <p align="center"><strong>Login Page</strong> — Pull your file from the drawer</p>
-    </td>
-    <td width="50%">
-      <img src="docs/screenshots/signup.png" alt="To-Do List Signup Card" />
-      <p align="center"><strong>Sign Up Page</strong> — Inline validation & instant JWT sign-in</p>
-    </td>
-  </tr>
-</table>
+### Login Page
+<img src="docs/screenshots/login.png" alt="To-Do List Login Card" width="100%" />
+<p align="center"><em>Pull your file from the drawer — timing-safe bcrypt verification &amp; JWT sign-in.</em></p>
+
+<br />
+
+### Sign Up Page
+<img src="docs/screenshots/signup.png" alt="To-Do List Signup Card" width="100%" />
+<p align="center"><em>Inline form validation, case-insensitive unique emails, and instant account creation.</em></p>
 
 ---
 
